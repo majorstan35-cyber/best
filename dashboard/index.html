@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Dust Lab Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>body{font-family:sans-serif;background:#111;color:#eee;padding:20px} .card{background:#222;padding:16px;margin:10px;border-radius:8px;display:inline-block;min-width:180px} table{width:100%;border-collapse:collapse} td,th{border:1px solid #333;padding:6px}</style>
+</head><body>
+<h1>Dust Lab Dashboard</h1>
+<div id="stats"></div>
+<h2>Fake Wallets</h2><table id="wallets"><tr><th>Address</th><th>Balance</th><th>Target</th></tr></table>
+<h2>Dust Queue</h2><table id="dust"><tr><th>Target</th><th>Sender</th><th>Processed</th><th>Dust Tx</th></tr></table>
+<script>
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+async function load() {
+  const { data: wallets } = await sb.from("fake_wallets").select("*");
+  const { data: dust } = await sb.from("dust_queue").select("*");
+  document.getElementById("stats").innerHTML =
+    `<div class="card"><b>Fake Wallets</b><br>${wallets?.length||0}</div>` +
+    `<div class="card"><b>Dust Queue</b><br>${dust?.length||0}</div>` +
+    `<div class="card"><b>Processed</b><br>${dust?.filter(d=>d.processed).length||0}</div>`;
+  const wtbl = document.getElementById("wallets");
+  (wallets||[]).forEach(w=>{const r=wtbl.insertRow();r.insertCell().textContent=w.address;r.insertCell().textContent=w.balance||"0";r.insertCell().textContent=w.target_address||"";});
+  const dtbl = document.getElementById("dust");
+  (dust||[]).forEach(d=>{const r=dtbl.insertRow();r.insertCell().textContent=d.target;r.insertCell().textContent=d.sender;r.insertCell().textContent=d.processed;r.insertCell().textContent=d.dust_tx||"";});
+}
+load();
+</script></body></html>
+EOF
