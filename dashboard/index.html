@@ -8,8 +8,8 @@
 <h2>Fake Wallets</h2><table id="wallets"><tr><th>Address</th><th>Balance</th><th>Target</th></tr></table>
 <h2>Dust Queue</h2><table id="dust"><tr><th>Target</th><th>Sender</th><th>Processed</th><th>Dust Tx</th></tr></table>
 <script>
-const SUPABASE_URL = "YOUR_SUPABASE_URL";
-const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://cagxlveolaaualuzwcjk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_LXDrTQECgIlFVNE5zhTtig_WBsjLRFo";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 async function load() {
   const { data: wallets } = await sb.from("fake_wallets").select("*");
