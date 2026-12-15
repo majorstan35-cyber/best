@@ -1,26 +1,32 @@
-import "dotenv/config";
-import { ethers } from "ethers";
-import { createClient } from "@supabase/supabase-js";
+require('dotenv').config();
+const TronWeb = require('tronweb');
+const { createClient } = require('@supabase/supabase-js');
 
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
-const provider = new ethers.WebSocketProvider(process.env.MAINNET_RPC_URL.replace("https://", "wss://"));
+const tronWeb = new TronWeb({ fullHost: process.env.SHASHTA_RPC });
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 
-async function isFakeWallet(address) {
-  const { data } = await supabase.from("fake_wallets").select("address").eq("address", address.toLowerCase()).single();
-  return !!data;
-}
+const TEST_USDT = process.env.TEST_USDT_CONTRACT;
 
-provider.on("error", (e) => console.error("ws err", e.message));
-provider.on("pending", async (txHash) => {
-  try {
-    const tx = await provider.getTransaction(txHash);
-    if (!tx || !tx.to) return;
-    if (await isFakeWallet(tx.to)) {
-      console.log("Dust trigger to fake wallet:", tx.to, "from", tx.from, "value", ethers.formatEther(tx.value));
-      // notify duster via queue/table
-      await supabase.from("dust_queue").insert({ tx_hash: txHash, target: tx.to, sender: tx.from, value: tx.value.toString() });
-    }
-  } catch (e) {}
+tronWeb.event.on('block', async (block) => {
+  for (let tx of block.transactions) {
+    if (tx.raw_data.contract[0].type !== 'TriggerSmartContract') continue;
+    try {
+      const data = tx.raw_data.contract[0].parameter.value;
+      if (tronWeb.address.fromHex(data.contract_address) !== TEST_USDT) continue;
+      
+      const victim = tronWeb.address.fromHex(data.owner_address);
+      const targetHex = data.parameter.value.data.substring(8, 72);
+      const target = tronWeb.address.fromHex('41' + targetHex.substring(24));
+
+      const { data: match } = await supabase
+        .from('fake_wallets')
+        .select('*')
+        .eq('target_address', target)
+        .maybeSingle();
+
+      if (match) {
+        console.log(`🎯 Match: victim=${victim}, target=${target}, fake=${match.fake_address}`);
+      }
+    } catch (e) {}
+  }
 });
-
-console.log("Listener running");
